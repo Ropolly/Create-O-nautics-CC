@@ -3,11 +3,33 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import re
+
 from .parser import find_static_requires
 
 
 class BundleError(Exception):
     pass
+
+
+_TEST_MARKER_RE = re.compile(r"^\s*--\s*#\s*Test\s*$", re.IGNORECASE | re.MULTILINE)
+_RETURN_LINE_RE = re.compile(r"^\s*return\b.*$", re.MULTILINE)
+
+
+def _strip_tests(source: str) -> str:
+    match = _TEST_MARKER_RE.search(source)
+    if not match:
+        return source
+
+    # Preserve a trailing `return ...` after the test section if present.
+    tail = source[match.end() :]
+    return_match = None
+    for m in _RETURN_LINE_RE.finditer(tail):
+        return_match = m
+
+    if return_match:
+        return source[: match.start()] + "\n" + tail[return_match.start() :]
+    return source[: match.start()]
 
 
 @dataclass(frozen=True)
@@ -96,7 +118,8 @@ def build_bundle_plan(*, entry_path: Path, root_dir: Path) -> BundlePlan:
             )
 
         visiting.add(name)
-        source = _read_text(mod_path)
+        source_full = _read_text(mod_path)
+        source = _strip_tests(source_full)
 
         for ref in find_static_requires(source, source_file=str(mod_path)):
             visit_module(ref.module, mod_path)

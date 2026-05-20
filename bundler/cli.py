@@ -70,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
         plan = build_bundle_plan(entry_path=entry_path, root_dir=root_dir)
         bundled = emit_bundle(plan)
 
+        # Allow output to be a directory path.
+        out_str = str(output_path)
+        if out_str.endswith(("/", "\\")) or (output_path.exists() and output_path.is_dir()):
+            output_path.mkdir(parents=True, exist_ok=True)
+            output_path = output_path / (entry_path.stem + ".lua")
+
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(bundled, encoding="utf-8")
         return 0

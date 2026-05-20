@@ -9,18 +9,18 @@ Bundled output includes:
 - `-- BEGIN MODULE: ...` / `-- END MODULE: ...` markers
 - `--# source: ...` hints for easier stack traces
 
-## Install (uv)
+## Install
 
-From this repo:
+You can install the bundler as a Python package:
 
 ```bash
-uv tool install -e .
+pip install .
 ```
 
-Or run without installing:
+Or (recommended) install in editable mode while developing:
 
 ```bash
-uv run bundle src/main.lua dist/main.lua
+pip install -e .
 ```
 
 ## Usage
@@ -36,6 +36,10 @@ Example:
 ```bash
 bundle src/main.lua dist/main.lua
 ```
+
+If the output path is a directory (or ends with a trailing slash), the bundle will be written to:
+
+`<output_dir>/<entry_basename>.lua`
 
 ### Project file (`bundle.json`)
 
@@ -53,6 +57,23 @@ If `--root` / `root` is not provided, `bundle` will try to infer a suitable root
 
 - Circular dependencies are handled by inserting a placeholder table into the module cache before running the module loader.
 - Require scanning ignores `require(...)` inside comments and normal string literals.
+
+### Module conventions
+
+- Modules should be written like normal Lua modules:
+  - `local M = { ... }` / functions / tables
+  - `return M`
+- Only static string-literal requires are bundled:
+  - `require("utils.link_bridge")`
+
+### Unit tests with `-- #Test`
+
+To keep Lua source files runnable for unit tests while still producing clean bundles:
+
+- **Entry file**: tests are kept in the bundled output.
+- **Dependency (“daughter”) files**: `-- #Test` (or `-- # Test`) is treated as EOF and is not included in the bundle.
+
+If a dependency module has its `return ...` after the `-- #Test` section, the bundler will preserve that trailing `return` line so the module still exports correctly.
 
 ## Tests
 
